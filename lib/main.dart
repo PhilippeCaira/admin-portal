@@ -66,6 +66,7 @@ import 'package:invoiceninja_flutter/utils/web_stub.dart'
 
 // Fork OIDC : repository pour /refresh + actions pour hydrater AppState
 import 'package:invoiceninja_flutter/data/repositories/auth_repository.dart';
+import 'package:invoiceninja_flutter/redux/app/app_actions.dart';
 import 'package:invoiceninja_flutter/redux/dashboard/dashboard_actions.dart';
 import 'package:invoiceninja_flutter/ui/auth/login_vm.dart';
 

@@ -16,6 +16,11 @@ class WebUtils {
 
   static String? getHtmlValue(String field) => null;
 
+  // Fork OIDC stubs (no-op sur non-web)
+  static String? getLocalStorage(String key) => null;
+
+  static void removeLocalStorage(String key) {}
+
   static void downloadTextFile(String filename, String data) {}
 
   static void downloadBinaryFile(String filename, Uint8List data) {}

@@ -64,6 +64,11 @@ import 'package:invoiceninja_flutter/redux/schedule/schedule_middleware.dart';
 import 'package:invoiceninja_flutter/utils/web_stub.dart'
     if (dart.library.html) 'package:invoiceninja_flutter/utils/web.dart';
 
+// Fork OIDC : repository pour /refresh + actions pour hydrater AppState
+import 'package:invoiceninja_flutter/data/repositories/auth_repository.dart';
+import 'package:invoiceninja_flutter/redux/dashboard/dashboard_actions.dart';
+import 'package:invoiceninja_flutter/ui/auth/login_vm.dart';
+
 // https://github.com/dart-lang/io/issues/83#issuecomment-940617222
 const isrgRootX1 = '''-----BEGIN CERTIFICATE-----
 MIIFazCCA1OgAwIBAgIRAIIQz7DSQONZRGPgu2OCiwAwDQYJKoZIhvcNAQELBQAw
@@ -196,6 +201,14 @@ void main({bool isTesting = false}) async {
                 ),
               ]));
 
+  // Fork OIDC : tente d'hydrater AppState depuis un token déposé en
+  // localStorage par le backend Laravel (TokenBridgeController). Si réussi,
+  // l'utilisateur arrive directement sur le dashboard sans formulaire login.
+  // Échec silencieux → fallback au boot normal (login screen).
+  if (kIsWeb) {
+    await _trySsoBootstrap(store, prefs);
+  }
+
   if (!kReleaseMode) {
     runApp(InvoiceNinjaApp(store: store));
   } else {
@@ -232,6 +245,57 @@ void main({bool isTesting = false}) async {
     });
   }
   */
+}
+
+// Fork OIDC : si le backend Laravel a déposé un X-NINJA-TOKEN en localStorage
+// (via TokenBridgeController après login OIDC Zitadel), on appelle
+// /api/v1/refresh avec ce token et on dispatche LoadAccountSuccess pour
+// hydrater complètement AppState. Le token est ensuite supprimé du
+// localStorage pour éviter le rejouer (sécurité). Échec silencieux →
+// l'utilisateur tombe sur le LoginScreen normal (fallback).
+Future<void> _trySsoBootstrap(
+    Store<AppState> store, SharedPreferences prefs) async {
+  try {
+    final token = WebUtils.getLocalStorage('X-NINJA-TOKEN');
+    if (token == null || !RegExp(r'^[a-zA-Z0-9]{64}$').hasMatch(token)) {
+      return;
+    }
+    final url = WebUtils.apiUrl ?? prefs.getString(kSharedPrefUrl) ?? '';
+    if (url.isEmpty) {
+      print('## SSO bootstrap : URL absente');
+      return;
+    }
+
+    final repo = AuthRepository();
+    final data = await repo.refresh(
+      url: url,
+      token: token,
+      updatedAt: 0,
+      currentCompany: false,
+      includeStatic: true,
+    );
+
+    final completer = Completer<Null>();
+    store.dispatch(
+      LoadAccountSuccess(completer: completer, loginResponse: data),
+    );
+    await completer.future;
+
+    // Token consommé : ne pas le rejouer si l'utilisateur recharge la page
+    // (la session est déjà persistée dans Redux/SharedPreferences).
+    WebUtils.removeLocalStorage('X-NINJA-TOKEN');
+    WebUtils.removeLocalStorage('access_token');
+
+    // Forcer la navigation au dashboard si on est sur LoginScreen
+    final route = store.state.uiState.currentRoute;
+    if (route.isEmpty || route == LoginScreen.route) {
+      store.dispatch(ViewDashboard());
+    }
+
+    print('## SSO bootstrap complete');
+  } catch (e) {
+    print('## SSO bootstrap failed (fallback to login screen): $e');
+  }
 }
 
 Future<AppState> _initialState(bool isTesting, SharedPreferences prefs) async {

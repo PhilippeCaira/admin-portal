@@ -1,0 +1,17 @@
+name: Trigger invoiceninja-oidc rebuild
+on:
+  push:
+    branches: [oidc]
+  workflow_dispatch:
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch repository_dispatch to PhilippeCaira/invoiceninja
+        run: |
+          curl -fsSL -X POST \
+            -H "Authorization: Bearer ${{ secrets.PAT_INVOICENINJA }}" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/PhilippeCaira/invoiceninja/dispatches \
+            -d '{"event_type":"admin-portal-updated"}'

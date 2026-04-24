@@ -54,6 +54,23 @@ class WebUtils {
     return value?.toString();
   }
 
+  // Fork OIDC: lecture/écriture localStorage brut (sans le préfixe `flutter.`
+  // que SharedPreferences ajoute automatiquement). Utilisé par le bootstrap
+  // SSO pour consommer le token déposé par le backend Laravel TokenBridge.
+  static String? getLocalStorage(String key) {
+    try {
+      return web.window.localStorage.getItem(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static void removeLocalStorage(String key) {
+    try {
+      web.window.localStorage.removeItem(key);
+    } catch (_) {}
+  }
+
   // ---------------------------------------------------------------------------
   // File Downloads
   // ---------------------------------------------------------------------------

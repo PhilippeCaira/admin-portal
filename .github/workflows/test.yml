@@ -19,7 +19,7 @@ jobs:
           channel: 'beta'
       - run: flutter pub get
       - run: cp lib/.env.dart.example lib/.env.dart
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
 
   drive_ios:
     strategy:

@@ -12,6 +12,9 @@ on:
 jobs:
   build-main:
     name: Build Web - MAIN
+    # Skip sur les forks personnels — ce job push vers invoiceninja/invoiceninja
+    # upstream avec un commit_secret qui n'existe pas chez nous.
+    if: github.repository_owner != 'PhilippeCaira'
     env:
       commit_secret: ${{secrets.commit_secret}}
       commit_email: ${{secrets.commit_email}}
